@@ -2,6 +2,8 @@ const md5 = require('md5');
 const config = require('../config');
 const HttpError = require('./http-error');
 
+const FitModes = ['cover', 'contain', 'fill', 'inside', 'outside'];
+
 function getFileName(params){
     var urlHash = md5(params.url);
 
@@ -26,7 +28,7 @@ function getParams(req){
     let format = req.query.f ? req.query.f : req.query.format;
     let fit = String(req.query.fit ? req.query.fit : config.DefaultImageFitPolicy).toLowerCase();
 
-    if( !(fit == 'cover' || fit == 'contain' || fit == 'inside' || fit == 'outside') ){
+    if( !FitModes.includes(fit) ){
         // Fall back to default
         fit = config.DefaultImageFitPolicy.toLocaleString();
     }

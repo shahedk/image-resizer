@@ -25,6 +25,13 @@ jobs:
 
     - run: npm test
 
+    - name: Check that the Docker image builds and starts
+      run: |
+        docker build -t image-resizer .
+        docker run -d --name image-resizer -p 8080:80 image-resizer
+        curl --fail --silent --show-error --output /dev/null --retry 10 --retry-delay 1 --retry-all-errors http://localhost:8080/ || { docker logs image-resizer; exit 1; }
+        docker exec image-resizer node -e "require('sharp')({ create: { width: 9, height: 9, channels: 3, background: 'red' } }).jpeg().toBuffer().then(b => console.log('sharp works:', b.length))"
+
   publish:
 
     needs: test

@@ -23,7 +23,12 @@ http://localhost:8080/resize?url={imageurl}&h={height}&w={width}&f={format}
 * `h` or `height` `(int: 1 to 5000, default 150)`
 * `w` or `width` `(int: 1 to 5000, default 200)`
 * `f` or `format` `(possible values: png | jpg | tiff | webp)`
-* `fit` `(possible values: cover | contain)`
+* `fit` `(possible values, default contain)`
+  * `contain`: fit the whole image, padding the rest with the background colour
+  * `cover`: fill the whole size, cropping what doesn't fit
+  * `fill`: stretch to the exact size
+  * `inside`: keep the proportions, as large as possible within the size
+  * `outside`: keep the proportions, as small as possible while covering the size
 
 Images can be up to 25 MB and must be on a public host. These limits, and `AllowPrivateHosts` for fetching from an internal network, are set in `config.json`.
 
