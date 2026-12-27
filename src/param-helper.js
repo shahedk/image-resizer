@@ -1,5 +1,6 @@
 const md5 = require('md5');
 const config = require('../config');
+const HttpError = require('./http-error');
 
 function getFileName(params){
     var urlHash = md5(params.url);
@@ -23,32 +24,21 @@ function getParams(req){
     let width = req.query.w ? req.query.w : req.query.width;
     let height = req.query.h ? req.query.h : req.query.height;
     let format = req.query.f ? req.query.f : req.query.format;
-    let fit = (req.query.fit ? req.query.fit : config.DefaultImageFitPolicy).toLowerCase();
+    let fit = String(req.query.fit ? req.query.fit : config.DefaultImageFitPolicy).toLowerCase();
 
     if( !(fit == 'cover' || fit == 'contain' || fit == 'inside' || fit == 'outside') ){
         // Fall back to default
         fit = config.DefaultImageFitPolicy.toLocaleString();
     }
 
-    try{
-        width = parseInt(width);
-    }
-    catch{
-        width = config.DefaultWidth;
-    }
-
-    try{
-        height = parseInt(height);
-    }
-    catch  {
-        height = config.DefaultHeight;
-    }
+    width = parseInt(width);
+    height = parseInt(height);
 
     if(format === undefined){
         format = "png";
     }
     else{
-        format = format.toLowerCase();
+        format = String(format).toLowerCase();
 
         // check if its one of the supported format
         if( format === "png" ||
@@ -68,16 +58,22 @@ function getParams(req){
     /*
      * Set default settings as needed
      */
-    if(url === undefined){
-        url = config.DefaultImageUrl;
-    }
-
-    if(width === undefined || isNaN(width)){
+    if(isNaN(width)){
         width = config.DefaultWidth;
     }
 
-    if(height === undefined || isNaN(height)){
+    if(isNaN(height)){
         height = config.DefaultHeight;
+    }
+
+    if(typeof url !== 'string' || url === ''){
+        throw new HttpError(400, 'The url parameter is required');
+    }
+
+    for(const size of [width, height]){
+        if(size < 1 || size > config.MaxDimension){
+            throw new HttpError(400, 'Width and height must be between 1 and ' + config.MaxDimension);
+        }
     }
 
     return {

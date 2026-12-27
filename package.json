@@ -2,7 +2,7 @@
   "name": "img-resizer",
   "version": "1.0.0",
   "description": "",
-  "main": "app.js",
+  "main": "src/app.js",
   "scripts": {
     "start": "node src/app.js",
     "test": "mocha test"
@@ -10,16 +10,14 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "filed": "^0.2.1",
-    "image-download": "^2.1.0",
-    "image-type": "^5.2.0",
     "md5": "^2.3.0",
-    "mime": "^4.0.1",
     "restify": "^11.1.0",
-    "sharp": "^0.33.3",
-    "util": "^0.12.5"
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "mocha": "^10.4.0"
+  },
+  "engines": {
+    "node": "22.x"
   }
 }

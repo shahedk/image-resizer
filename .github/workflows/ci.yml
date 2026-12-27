@@ -1,17 +1,38 @@
-name: Build Docker Image for arm64
+name: Test and publish Docker image
 
 on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
 
-  build:
+  test:
 
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v4
+
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: npm
+
+    - run: npm ci
+
+    - run: npm test
+
+  publish:
+
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
 
     - name: Log in to Docker Hub
       uses: docker/login-action@v3

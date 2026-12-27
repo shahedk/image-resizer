@@ -20,15 +20,26 @@ http://localhost:8080/resize?url={imageurl}&h={height}&w={width}&f={format}
 
 #### Available parameters
 * `url` `(string: required)`
-* `h` or `height` `(int: required)`
-* `w` or `width` `(int: required)`
+* `h` or `height` `(int: 1 to 5000, default 150)`
+* `w` or `width` `(int: 1 to 5000, default 200)`
 * `f` or `format` `(possible values: png | jpg | tiff | webp)`
 * `fit` `(possible values: cover | contain)`
 
-For example, the http request to resize an image from "https://cdn.shahed.ca/default.jpg" into 100x100 pixel image of PNG format would look like this:
+Images can be up to 25 MB and must be on a public host. These limits, and `AllowPrivateHosts` for fetching from an internal network, are set in `config.json`.
+
+For example, the http request to resize an image from "https://example.com/photo.jpg" into 100x100 pixel image of PNG format would look like this:
 
 ```
-http://localhost:8080/resize?w=100&h=100&url=https%3A//cdn.shahed.ca/default.jpg&f=png
+http://localhost:8080/resize?w=100&h=100&url=https%3A//example.com/photo.jpg&f=png
 ```
 
 The service uses the sharp image resizer libarary and supported output image formats are: PNG, JPEG, TIFF and WebP
+
+#### Development
+Requires Node 22 (restify does not start on Node 24).
+
+```
+npm ci
+npm test
+PORT=8080 npm start
+```

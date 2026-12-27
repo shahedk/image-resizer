@@ -17,18 +17,27 @@ server.get('/resize', httpHandler.resizeImage);
 server.get('/', httpHandler.landingPage);
 
 
-// Start server
-server.listen(80, function() {
-  console.log('%s listening at %s', server.name, server.url);
-});
+function start() {
+  server.listen(process.env.PORT || 80, function() {
+    console.log('%s listening at %s', server.name, server.url);
+  });
+
+  // Run Cache cleanup task in the background (every 10 minutes)
+  setInterval(async function(){
+    try {
+      await cacheHelper.runCacheCleanupTask();
+    }
+    catch (e) {
+      console.error('Cache cleanup failed', e);
+    }
+  }, 1000 * 60 * 10);
+}
 
 
-// Run Cache cleanup task in the background (every 10 minutes)
-setInterval(async function(){
-  try {
-    await cacheHelper.runCacheCleanupTask();
-  }
-  catch (e) {
-    //TODO: Log error
-  }
-}, 1000 * 60 * 10);
+// Tests load the server without starting it
+if (require.main === module) {
+  start();
+}
+
+
+module.exports = server;
