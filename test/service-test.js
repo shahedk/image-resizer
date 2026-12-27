@@ -1,5 +1,6 @@
 const assert = require('assert');
 const fs = require('fs');
+const vm = require('vm');
 const sharp = require('sharp');
 const config = require('../config');
 const app = require('../src/app');
@@ -69,6 +70,33 @@ describe('Resize service', function() {
         assert.strictEqual(requests, 0);
     });
 
+    it('should download once for simultaneous requests', async function() {
+        const url = unique(host.url + '/image.png');
+        let requests = 0;
+        const count = () => requests++;
+        host.server.on('request', count);
+
+        // Both the same size and different sizes
+        await Promise.all([50, 50, 50, 60, 70].map(w => assertStatus({ url, w }, 200)));
+        host.server.off('request', count);
+
+        assert.strictEqual(requests, 1);
+    });
+
+    it('should download again after a corrupt image', async function() {
+        const url = unique(host.url + '/corrupt-once');
+        const logError = console.error;
+        console.error = () => {}; // The failure is expected
+
+        try {
+            await assertStatus({ url }, 500);
+        } finally {
+            console.error = logError;
+        }
+
+        await assertStatus({ url }, 200);
+    });
+
     it('should follow redirects, up to a limit', async function() {
         await assertStatus({ url: unique(host.url + '/redirect') }, 200);
         await assertStatus({ url: unique(host.url + '/loop') }, 502);
@@ -110,6 +138,24 @@ describe('Resize service', function() {
         assert.strictEqual(response.status, 200);
         assert.match(response.headers.get('content-type'), /^text\/html/);
         assert.match(await response.text(), /Image Resizer/);
+    });
+
+    it('should keep special characters in urls from the landing page', async function() {
+        const html = await (await fetch(service + '/')).text();
+        const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+        const url = 'https://example.com/a+b é 日本.jpg?x=1&y=2';
+
+        // Minimal stand-in for jQuery and the page
+        const values = { '#txtUrl': url, '#txtHeight': '40', '#txtWidth': '60', '#drpFormat': 'PNG' };
+        let requested;
+        const $ = selector => ({
+            val: () => values[selector],
+            attr: (name, value) => { requested = value; },
+            html() {}, modal() {}, ready() {}
+        });
+        vm.runInNewContext(script + '; resizeImage();', { $, document: { location: { href: service + '/' } }, escape, encodeURIComponent });
+
+        assert.strictEqual(new URL(requested).searchParams.get('url'), url);
     });
 
 });

@@ -7,28 +7,54 @@ const util = require('util');
 const readFile = util.promisify(fs.readFile);
 const fileExists = util.promisify(fs.exists);
 
+// Work in progress by file name, so simultaneous requests share one download or resize
+const jobs = new Map();
+
+function runOnce(fileName, job) {
+    if (!jobs.has(fileName)) {
+        jobs.set(fileName, job().finally(() => jobs.delete(fileName)));
+    }
+
+    return jobs.get(fileName);
+}
+
+async function createOriginal(params, fileName, filePath) {
+    // Download file if not available in cache
+    if (!await fileExists(filePath)) {
+        await downloader.download(params.url, fileName);
+    }
+}
+
+async function createResized(params, resizedFilePath) {
+    // Resize file if not available in cache
+    if (await fileExists(resizedFilePath)) {
+        return;
+    }
+
+    const fileName = paramHelper.getFileName(params);
+    const originalFilePath = './tmp/' + fileName;
+
+    await runOnce(fileName, () => createOriginal(params, fileName, originalFilePath));
+
+    try {
+        await resizer.resize(originalFilePath, params);
+    }
+    catch (e) {
+        // The download may be corrupt, so let the next request fetch it again
+        await fs.promises.rm(originalFilePath, { force: true });
+        throw e;
+    }
+}
+
 // Handle request
 async function resizeImage(req, res) {
 
     try {
         const params = paramHelper.getParams(req);
-        const fileName = paramHelper.getFileName(params);
         const resizedFileName = paramHelper.getResizedFileName(params);
-
-        const originalFilePath = './tmp/' + fileName;
         const resizedFilePath = './tmp/' + resizedFileName;
 
-
-        // Resize file if not available in cache
-        if (!await fileExists(resizedFilePath)) {
-
-            // Download file if not available in cache
-            if (!await fileExists(originalFilePath)) {
-                await downloader.download(params.url, fileName);
-            }
-
-            await resizer.resize(originalFilePath, params);
-        }
+        await runOnce(resizedFileName, () => createResized(params, resizedFilePath));
 
         const file = await readFile(resizedFilePath);
         res.setHeader('Content-Type', 'image/' + (params.format === 'jpg' ? 'jpeg' : params.format));

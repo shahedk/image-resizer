@@ -29,4 +29,27 @@ describe('Cache cleanup', function() {
         assert(fs.existsSync(newFile));
     });
 
+    it('should skip files that disappear while it runs', async function() {
+        const expired = Date.now() / 1000 - (config.CacheDuration + 1) * 60 * 60;
+        fs.writeFileSync(oldFile, 'x');
+        fs.utimesSync(oldFile, expired, expired);
+
+        // A dangling link is listed, but fails with ENOENT like a file that was just removed.
+        // Directory order varies, so put one on each side of the expired file.
+        const missing = ['./tmp/cache-test-a', './tmp/cache-test-z'];
+        try {
+            for (const file of missing) {
+                fs.symlinkSync('does-not-exist', file);
+            }
+
+            await cacheHelper.runCacheCleanupTask();
+        } finally {
+            for (const file of missing) {
+                fs.rmSync(file, { force: true });
+            }
+        }
+
+        assert(!fs.existsSync(oldFile));
+    });
+
 });
