@@ -8,6 +8,10 @@ describe('Cache cleanup', function() {
     const oldFile = './tmp/cache-test-old';
     const newFile = './tmp/cache-test-new';
 
+    before(function() {
+        fs.mkdirSync('./tmp', { recursive: true });
+    });
+
     afterEach(function() {
         fs.rmSync(oldFile, { force: true });
         fs.rmSync(newFile, { force: true });
