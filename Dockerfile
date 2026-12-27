@@ -1,4 +1,5 @@
-FROM node
+# restify does not start on Node 24
+FROM node:22
 
 # Create app directory
 WORKDIR app
@@ -10,7 +11,7 @@ COPY package*.json ./
 
 # RUN npm install
 # If you are building your code for production
-RUN npm install --only=production
+RUN npm ci --omit=dev
 
 # Bundle app source
 COPY . .

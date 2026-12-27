@@ -29,7 +29,7 @@ async function runCacheCleanupTask(){
 
             // Cached image too old. Delete from cache folder
 
-            await deleteFile(file);
+            await deleteFile(folderPath + file);
 
             counter++;
         }

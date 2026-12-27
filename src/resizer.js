@@ -1,33 +1,26 @@
 const paramHelper = require('./param-helper');
 const sharp = require('sharp');
 const config = require('../config');
+const { writeFileAtomic } = require('./file-helper');
 
 async function resize(filePath, params) {
 
-    try {
+    const resizedImageName = paramHelper.getResizedFileName(params);
 
-        const resizedImageName = paramHelper.getResizedFileName(params);
-        const resizedImagePath = './tmp/' + resizedImageName;
+    const buffer = await sharp(filePath)
+        .resize(params.width, params.height, {
+            fit: params.fit,
+            background: config.ImageBackground
+        })
+        .toFormat(params.format)
+        .toBuffer();
 
-            await sharp(filePath)
-                .resize(params.width, params.height, {
-                    kernel: sharp.kernel.nearest,
-                    fit: params.fit,
-                    background: config.ImageBackground
-                })
-                .toFormat(params.format)
-                .toFile(resizedImagePath);
+    await writeFileAtomic('./tmp/' + resizedImageName, buffer);
 
-
-        return Promise.resolve(resizedImageName);
-    }
-    catch (e) {
-        return Promise.reject(e);
-    }
+    return resizedImageName;
 }
-
 
 
 module.exports = {
     resize
-}
+};
