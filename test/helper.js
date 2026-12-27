@@ -14,11 +14,17 @@ async function startImageHost() {
         create: { width: 300, height: 200, channels: 3, background: 'red' }
     }).png().toBuffer();
 
+    let corruptSent = false;
+
     const server = http.createServer((req, res) => {
         const path = req.url.split('?')[0];
 
         if (path === '/image.png') {
             res.end(image);
+        } else if (path === '/corrupt-once') {
+            // Cut short the first time, but with a readable header
+            res.end(corruptSent ? image : image.subarray(0, image.length / 2));
+            corruptSent = true;
         } else if (path === '/redirect') {
             res.writeHead(302, { Location: '/image.png' });
             res.end();

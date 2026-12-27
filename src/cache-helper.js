@@ -21,17 +21,25 @@ async function runCacheCleanupTask(){
             continue;
         }
 
-        let stat = await getFileStatus( folderPath + file);
+        try {
+            let stat = await getFileStatus( folderPath + file);
 
-        let hoursSinceLastModified = (new Date().getTime() - stat.mtime) / 1000 / 60 / 60;
+            let hoursSinceLastModified = (new Date().getTime() - stat.mtime) / 1000 / 60 / 60;
 
-        if (hoursSinceLastModified > config.CacheDuration) {
+            if (hoursSinceLastModified > config.CacheDuration) {
 
-            // Cached image too old. Delete from cache folder
+                // Cached image too old. Delete from cache folder
 
-            await deleteFile(folderPath + file);
+                await deleteFile(folderPath + file);
 
-            counter++;
+                counter++;
+            }
+        }
+        catch (e) {
+            // Requests rename and delete files while this runs, so skip any that are gone
+            if (e.code !== 'ENOENT') {
+                throw e;
+            }
         }
 
         if (counter > MaxDeleteItemsAtATime) {
