@@ -142,7 +142,7 @@ describe('Resize service', function() {
 
     it('should keep special characters in urls from the landing page', async function() {
         const html = await (await fetch(service + '/')).text();
-        const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+        const script = html.slice(html.lastIndexOf('<script>') + '<script>'.length, html.lastIndexOf('</script>'));
         const url = 'https://example.com/a+b é 日本.jpg?x=1&y=2';
 
         // Minimal stand-in for jQuery and the page
