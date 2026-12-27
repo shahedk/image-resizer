@@ -11,13 +11,13 @@
   "license": "ISC",
   "dependencies": {
     "md5": "^2.3.0",
-    "restify": "^11.1.0",
+    "restify": "^12.1.0",
     "sharp": "^0.35.6"
   },
   "devDependencies": {
     "mocha": "^10.4.0"
   },
   "engines": {
-    "node": "22.x"
+    "node": ">=22"
   }
 }

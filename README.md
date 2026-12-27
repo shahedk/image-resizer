@@ -41,7 +41,7 @@ http://localhost:8080/resize?w=100&h=100&url=https%3A//example.com/photo.jpg&f=p
 The service uses the sharp image resizer libarary and supported output image formats are: PNG, JPEG, TIFF and WebP
 
 #### Development
-Requires Node 22 (restify does not start on Node 24).
+Requires Node 22 or later. Docker and CI use Node 24.
 
 ```
 npm ci
