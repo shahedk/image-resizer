@@ -1,5 +1,4 @@
-# restify does not start on Node 24
-FROM node:22-slim
+FROM node:24-slim
 
 # Create app directory
 WORKDIR app
