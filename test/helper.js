@@ -14,6 +14,10 @@ async function startImageHost() {
         create: { width: 300, height: 200, channels: 3, background: 'red' }
     }).png().toBuffer();
 
+    const thin = await sharp({
+        create: { width: 2000, height: 10, channels: 3, background: 'red' }
+    }).png().toBuffer();
+
     let corruptSent = false;
 
     const server = http.createServer((req, res) => {
@@ -21,6 +25,8 @@ async function startImageHost() {
 
         if (path === '/image.png') {
             res.end(image);
+        } else if (path === '/thin.png') {
+            res.end(thin);
         } else if (path === '/corrupt-once') {
             // Cut short the first time, but with a readable header
             res.end(corruptSent ? image : image.subarray(0, image.length / 2));

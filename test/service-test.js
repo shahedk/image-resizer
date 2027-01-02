@@ -112,6 +112,13 @@ describe('Resize service', function() {
         await assertStatus({ url, w: config.MaxDimension + 1 }, 400);
     });
 
+    it('should limit the real output size for the outside fit', async function() {
+        const url = unique(host.url + '/thin.png');
+        await assertStatus({ url, w: 5000, h: 5000, fit: 'outside' }, 400);
+        await assertStatus({ url, w: 100, h: 10, fit: 'outside' }, 200);
+        await assertStatus({ url, w: 100, h: 100, fit: 'contain' }, 200);
+    });
+
     it('should report image host failures and keep running', async function() {
         config.DownloadTimeoutSeconds = 0.3;
         await assertStatus({ url: 'http://127.0.0.1:1/image.png' }, 502);

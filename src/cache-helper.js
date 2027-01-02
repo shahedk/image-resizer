@@ -1,38 +1,28 @@
 const fs = require("fs");
-const util = require('util');
 const config = require('../config');
 
-const getFileStatus = util.promisify(fs.stat);
-const deleteFile = util.promisify(fs.unlink);
-const getFiles = util.promisify(fs.readdir);
-
-const MaxDeleteItemsAtATime = 500;
 const folderPath = './tmp/';
 
+// Size of the cache folder, as of the last cleanup plus what was written since
+let cacheBytes = 0;
+let cleanup = null;
 
-async function runCacheCleanupTask(){
 
-    const files = await getFiles(folderPath);
-    let counter = 0;
+async function getCachedFiles(){
 
-    for (var file of files) {
+    const files = [];
 
-        if (file == ".gitkeep"){
+    for (const name of await fs.promises.readdir(folderPath)) {
+
+        if (name === ".gitkeep"){
             continue;
         }
 
         try {
-            let stat = await getFileStatus( folderPath + file);
+            const stat = await fs.promises.stat(folderPath + name);
 
-            let hoursSinceLastModified = (new Date().getTime() - stat.mtime) / 1000 / 60 / 60;
-
-            if (hoursSinceLastModified > config.CacheDuration) {
-
-                // Cached image too old. Delete from cache folder
-
-                await deleteFile(folderPath + file);
-
-                counter++;
+            if (stat.isFile()) {
+                files.push({ name, size: stat.size, modified: stat.mtimeMs });
             }
         }
         catch (e) {
@@ -41,19 +31,64 @@ async function runCacheCleanupTask(){
                 throw e;
             }
         }
-
-        if (counter > MaxDeleteItemsAtATime) {
-
-            // We have deleted many files.
-            // Lets take a break and let others do some work
-            break;
-        }
     }
 
-    return Promise.resolve(counter);
+    return files;
+}
+
+
+async function cleanCache(){
+
+    cacheBytes = 0;
+
+    const files = await getCachedFiles();
+    files.sort((a, b) => a.modified - b.modified);
+
+    let total = files.reduce((sum, file) => sum + file.size, 0);
+    const oldestAllowed = Date.now() - config.CacheDuration * 60 * 60 * 1000;
+
+    // Go a little below the limit, so that the next write does not need another cleanup
+    const target = total > config.MaxCacheBytes ? config.MaxCacheBytes * 0.9 : Infinity;
+    let counter = 0;
+
+    // Oldest first
+    for (const file of files) {
+        if (file.modified >= oldestAllowed && total <= target) {
+            break;
+        }
+
+        await fs.promises.rm(folderPath + file.name, { force: true });
+        total -= file.size;
+        counter++;
+    }
+
+    // Writes during the cleanup were added in the meantime
+    cacheBytes += total;
+
+    return counter;
+}
+
+
+// Deletes expired files, then the oldest ones while the cache is over its size limit
+function runCacheCleanupTask(){
+    if (!cleanup) {
+        cleanup = cleanCache().finally(() => { cleanup = null; });
+    }
+
+    return cleanup;
+}
+
+
+// Call after adding a file, so the cache cannot outgrow its limit between scheduled cleanups
+function addToCacheSize(bytes){
+    cacheBytes += bytes;
+
+    if (cacheBytes > config.MaxCacheBytes && !cleanup) {
+        runCacheCleanupTask().catch(e => console.error('Cache cleanup failed', e));
+    }
 }
 
 
 module.exports = {
-    runCacheCleanupTask
+    runCacheCleanupTask, addToCacheSize
 }

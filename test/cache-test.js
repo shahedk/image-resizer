@@ -29,6 +29,24 @@ describe('Cache cleanup', function() {
         assert(fs.existsSync(newFile));
     });
 
+    it('should delete the oldest files when the cache is too large', async function() {
+        const originalMax = config.MaxCacheBytes;
+        const now = Date.now() / 1000;
+        fs.writeFileSync(oldFile, Buffer.alloc(1000));
+        fs.writeFileSync(newFile, Buffer.alloc(1000));
+        fs.utimesSync(oldFile, now - 60, now - 60);
+
+        try {
+            config.MaxCacheBytes = 1500;
+            await cacheHelper.runCacheCleanupTask();
+        } finally {
+            config.MaxCacheBytes = originalMax;
+        }
+
+        assert(!fs.existsSync(oldFile));
+        assert(fs.existsSync(newFile));
+    });
+
     it('should skip files that disappear while it runs', async function() {
         const expired = Date.now() / 1000 - (config.CacheDuration + 1) * 60 * 60;
         fs.writeFileSync(oldFile, 'x');

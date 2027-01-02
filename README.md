@@ -28,9 +28,11 @@ http://localhost:8080/resize?url={imageurl}&h={height}&w={width}&f={format}
   * `cover`: fill the whole size, cropping what doesn't fit
   * `fill`: stretch to the exact size
   * `inside`: keep the proportions, as large as possible within the size
-  * `outside`: keep the proportions, as small as possible while covering the size
+  * `outside`: keep the proportions, as small as possible while covering the size. Refused if a side would exceed 5000 pixels
 
-Images can be up to 25 MB and must be on a public host. These limits, and `AllowPrivateHosts` for fetching from an internal network, are set in `config.json`.
+Images can be up to 25 MB and must be on a public host. The service works on a few images at a time and responds with status 503 when too many requests are waiting. Images are cached for up to 5 hours, and the oldest are removed when the cache exceeds 1 GB.
+
+These limits, and `AllowPrivateHosts` for fetching from an internal network, are set in `config.json`.
 
 For example, the http request to resize an image from "https://example.com/photo.jpg" into 100x100 pixel image of PNG format would look like this:
 

@@ -22,15 +22,18 @@ function start() {
     console.log('%s listening at %s', server.name, server.url);
   });
 
-  // Run Cache cleanup task in the background (every 10 minutes)
-  setInterval(async function(){
+  // Run Cache cleanup task in the background (on startup, then every 10 minutes)
+  async function cleanCache(){
     try {
       await cacheHelper.runCacheCleanupTask();
     }
     catch (e) {
       console.error('Cache cleanup failed', e);
     }
-  }, 1000 * 60 * 10);
+  }
+
+  cleanCache();
+  setInterval(cleanCache, 1000 * 60 * 10);
 }
 
 
