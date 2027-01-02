@@ -1,0 +1,12 @@
+.git
+.github
+.gitignore
+.dockerignore
+.idea
+.env
+Dockerfile
+README.md
+node_modules
+npm-debug.log*
+test
+tmp

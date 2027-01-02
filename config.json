@@ -8,6 +8,11 @@
   "MaxDimension" : 5000,
   "MaxDownloadBytes" : 26214400,
   "DownloadTimeoutSeconds" : 15,
+  "ResizeTimeoutSeconds" : 30,
+  "MaxCacheBytes" : 1073741824,
+  "MaxConcurrentDownloads" : 10,
+  "MaxConcurrentResizes" : 4,
+  "MaxQueuedJobs" : 100,
   "AllowPrivateHosts" : false,
-  "_comment" : "CacheDuration is specified in hours | DefaultImageFitPolicy can be 'contain' or 'cover' | AllowPrivateHosts lets the service fetch images from internal addresses"
+  "_comment" : "CacheDuration is specified in hours | DefaultImageFitPolicy can be 'contain' or 'cover' | MaxQueuedJobs is how many downloads, and how many resizes, may wait before requests get a 503 | AllowPrivateHosts lets the service fetch images from internal addresses"
 }
